@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <meta name="theme-color" content="#101619" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23e5b967' d='m32 3 6.4 20.6L59 13 45.4 32 59 51 38.4 44.6 32 65l-6.4-20.4L5 51l13.6-19L5 13l20.6 10.6z'/%3E%3C/svg%3E" />
+  <title>GATEWARD — The Last Lantern</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main id="game-shell">
+    <canvas id="scene" aria-label="First-person castle gate defense game"></canvas>
+    <div class="vignette"></div>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Gateward home"><span class="brand-mark">✦</span><span>GATEWARD</span><i>THE LAST LANTERN</i></a>
+      <div class="wave-block"><span class="eyebrow">NIGHTFALL</span><strong id="wave-number">01</strong><span class="wave-line"></span><span id="wave-status">THE DEAD APPROACH</span></div>
+      <div class="top-right"><div class="objective"><span class="objective-dot"></span><span>DEFEND THE KINGDOM</span></div><button id="sound-btn" class="icon-btn" aria-label="Toggle sound">♫</button><button id="pause-btn" class="icon-btn" aria-label="Pause game">Ⅱ</button></div>
+    </header>
+    <section class="left-hud">
+      <div class="hud-label">GATE INTEGRITY <span id="gate-percent">100%</span></div>
+      <div class="bar gate-bar"><i id="gate-fill"></i></div>
+      <div class="hud-label second">WARDEN VITALITY <span id="health-value">100</span></div>
+      <div class="bar health-bar"><i id="health-fill"></i></div>
+      <div class="level-row"><span class="level-gem">✧</span><span>WARDEN <b id="level-value">01</b></span><span class="xp-text" id="xp-label">0 / 30 XP</span></div>
+      <div class="bar xp-bar"><i id="xp-fill"></i></div>
+    </section>
+    <section class="right-hud">
+      <div class="enemy-counter"><span class="skull">☠</span><div><b id="enemy-count">0</b><small>ON THE FIELD</small></div></div>
+      <div class="threat-indicator"><span class="threat-label">GATE THREAT</span><div class="threat-pips" id="threat-pips"><i></i><i></i><i></i><i></i><i></i></div></div>
+    </section>
+    <div id="crosshair"><i></i><b></b></div>
+    <div id="toast" class="toast"></div>
+    <footer class="bottom-ui">
+      <div class="spell-switch" aria-label="Spell selection">
+        <button class="spell-card active" data-spell="ember"><span class="keycap">1</span><span class="spell-icon ember-icon">✹</span><span class="spell-copy"><b>EMBERBOLT</b><small id="ember-level">LV. 1 · SINGLE TARGET</small></span><span class="spell-cost">∞</span></button>
+        <button class="spell-card" data-spell="frost"><span class="keycap">2</span><span class="spell-icon frost-icon">❄</span><span class="spell-copy"><b>GLACIAL BURST</b><small id="frost-level">LOCKED · LV. 3</small></span><span class="spell-cost">∞</span></button>
+      </div>
+      <div class="bottom-hint"><span class="mouse-symbol">⌖</span> <b>CLICK</b> CAST <span class="hint-divider">·</span> <b>WASD</b> MOVE <span class="hint-divider">·</span> <b>U</b> UPGRADES</div>
+    </footer>
+    <div id="start-screen" class="screen visible">
+      <div class="start-card">
+        <div class="crest">✦</div><div class="eyebrow">A KINGDOM AT THE EDGE OF NIGHT</div>
+        <h1>THE LAST<br><em>LANTERN</em></h1>
+        <p>The dead are at the gate. You are the only thing between them and the kingdom.</p>
+        <div class="start-details"><span>✦ &nbsp;CAST SPELLS</span><span>✧ &nbsp;GROW STRONGER</span><span>☠ &nbsp;HOLD THE LINE</span></div>
+        <button class="primary-btn" id="start-btn">TAKE YOUR STAND <span>→</span></button>
+        <small class="start-note">MOUSE TO AIM · CLICK TO CAST · WASD TO MOVE</small>
+      </div>
+    </div>
+    <div id="upgrade-screen" class="screen">
+      <div class="upgrade-panel">
+        <div class="modal-top"><span class="eyebrow">THE WORLD HOLDS ITS BREATH</span><span class="pause-tag">Ⅱ &nbsp;PAUSED</span></div>
+        <h2 id="upgrade-title">SPEND YOUR<br><em>EXPERIENCE</em></h2>
+        <p class="modal-intro">Choose your path carefully. The horde will wait.</p>
+        <div class="essence-pill"><span>✧</span><strong id="upgrade-xp">0</strong><small>UNSPENT ESSENCE</small></div>
+        <div id="upgrade-options" class="upgrade-options"></div>
+        <button id="resume-btn" class="resume-btn">RETURN TO THE BREACH <span>→</span></button>
+        <div class="modal-foot">LEVELS HARDEN YOUR BODY &nbsp;·&nbsp; SPELLS AMPLIFY YOUR DESTRUCTION</div>
+      </div>
+    </div>
+    <div id="game-over" class="screen">
+      <div class="start-card end-card"><div class="crest">☠</div><div class="eyebrow">THE WALLS HAVE FALLEN</div><h1>THE NIGHT<br><em>CLAIMS ALL</em></h1><p id="ending-copy">The kingdom will remember your stand.</p><div class="run-stats" id="run-stats"></div><button class="primary-btn" id="restart-btn">DEFY THE DARKNESS <span>→</span></button></div>
+    </div>
+    <div id="mobile-controls" class="mobile-controls"><div class="move-pad"><button data-move="forward">▲</button><div><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div></div><button id="mobile-cast" class="cast-pad">✹<small>CAST</small></button></div>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
