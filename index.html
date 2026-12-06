@@ -65,7 +65,12 @@
     <div id="game-over" class="screen">
       <div class="start-card end-card"><div class="crest">☠</div><div class="eyebrow">THE WALLS HAVE FALLEN</div><h1>THE NIGHT<br><em>CLAIMS ALL</em></h1><p id="ending-copy">The kingdom will remember your stand.</p><div class="run-stats" id="run-stats"></div><button class="primary-btn" id="restart-btn">DEFY THE DARKNESS <span>→</span></button></div>
     </div>
-    <div id="mobile-controls" class="mobile-controls"><div class="move-pad"><button data-move="forward">▲</button><div><button data-move="left">◀</button><button data-move="back">▼</button><button data-move="right">▶</button></div></div><button id="mobile-cast" class="cast-pad">✹<small>CAST</small></button></div>
+    <div id="mobile-controls" class="mobile-controls" aria-label="Touch controls">
+      <div id="move-stick" class="move-stick" aria-label="Movement joystick"><span class="stick-ring"></span><span id="stick-knob" class="stick-knob"></span></div>
+      <div id="look-zone" class="look-zone" aria-label="Drag to look"></div>
+      <button id="mobile-cast" class="cast-pad" aria-label="Cast selected spell">✹<small>CAST</small></button>
+      <button id="mobile-menu" class="mobile-menu" aria-label="Open upgrade menu">Ⅱ<small>MENU</small></button>
+    </div>
   </main>
   <script src="game.js"></script>
 </body>
