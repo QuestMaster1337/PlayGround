@@ -17,12 +17,13 @@
     running:false, paused:true, ended:false, last:0, time:0, wave:1, waveSpawned:0, waveTotal:0,
     spawnTimer:0, intermission:0, enemies:[], bolts:[], particles:[], kills:0, gate:100,
     xp:0, level:1, xpNext:30, health:100, maxHealth:100, spells:{ember:1,frost:0},
-    selected:'ember', player:{x:0,z:10}, keys:{}, pointer:{x:innerWidth/2,y:innerHeight*.48},
+    selected:'ember', player:{x:0,z:10}, keys:{}, movement:{x:0,y:0}, pointer:{x:innerWidth/2,y:innerHeight*.48},
     audio:false, audioCtx:null, cameraShake:0, toastTimer:0, mobileCast:false,
   };
   let W=innerWidth,H=innerHeight,DPR=1;
   function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.floor(W*DPR);canvas.height=Math.floor(H*DPR);ctx.setTransform(DPR,0,0,DPR,0,0);}
   addEventListener('resize',resize); resize();
+  function setAim(x,y){state.pointer={x:clamp(x,12,W-12),y:clamp(y,70,H-100)};ui.crosshair.style.left=`${state.pointer.x}px`;ui.crosshair.style.top=`${state.pointer.y}px`;}
   function showToast(message){ui.toast.textContent=message;ui.toast.classList.add('show');state.toastTimer=1.6;}
   function beep(freq=360,duration=.08,type='sine',volume=.035){
     if(!state.audio)return;
@@ -31,7 +32,7 @@
   function project(x,z){const depth=Math.max(1.05,state.player.z-z);const focal=Math.min(W*.78,760);const scale=focal/depth;return{x:W/2+(x-state.player.x)*scale,y:H*.315+scale*1.12,scale,depth};}
   function reset(){
     Object.assign(state,{running:true,paused:false,ended:false,last:performance.now(),time:0,wave:1,waveSpawned:0,waveTotal:7,spawnTimer:.8,intermission:0,enemies:[],bolts:[],particles:[],kills:0,gate:100,xp:0,level:1,xpNext:30,health:100,maxHealth:100,spells:{ember:1,frost:0},selected:'ember',cameraShake:0});
-    state.player.x=0;state.player.z=10;state.keys={};ui.start.classList.remove('visible');ui.over.classList.remove('visible');ui.upgrade.classList.remove('visible');updateHUD();
+    state.player.x=0;state.player.z=10;state.keys={};state.movement={x:0,y:0};state.pointer={x:W/2,y:H*.48};setAim(state.pointer.x,state.pointer.y);ui.start.classList.remove('visible');ui.over.classList.remove('visible');ui.upgrade.classList.remove('visible');updateHUD();
   }
   function spawnEnemy(alpha=false){
     const side=Math.random()<.5?-1:1;
@@ -95,11 +96,11 @@
     if(!state.running||state.paused||state.ended)return;
     state.time+=dt;
     const speed=4.2*dt;
-    if(state.keys.KeyA||state.keys.ArrowLeft)state.player.x-=speed;
-    if(state.keys.KeyD||state.keys.ArrowRight)state.player.x+=speed;
-    if(state.keys.KeyW||state.keys.ArrowUp)state.player.z=clamp(state.player.z-speed*.43,8.5,11.6);
-    if(state.keys.KeyS||state.keys.ArrowDown)state.player.z=clamp(state.player.z+speed*.43,8.5,11.6);
-    state.player.x=clamp(state.player.x,-7.2,7.2);
+    const moveX=state.movement.x+(state.keys.KeyD||state.keys.ArrowRight?1:0)-(state.keys.KeyA||state.keys.ArrowLeft?1:0);
+    const moveY=state.movement.y+(state.keys.KeyS||state.keys.ArrowDown?1:0)-(state.keys.KeyW||state.keys.ArrowUp?1:0);
+    state.player.x=clamp(state.player.x+clamp(moveX,-1,1)*speed,-5.2,5.2);
+    // The warden can reposition around the gate, but cannot leave the defensive line.
+    state.player.z=clamp(state.player.z+clamp(moveY,-1,1)*speed*.35,9.1,10.8);
     if(state.waveSpawned<state.waveTotal){state.spawnTimer-=dt;if(state.spawnTimer<=0){spawnEnemy();state.waveSpawned++;state.spawnTimer=Math.max(.48,1.35-state.wave*.035)+rand(0,.35);}}
     state.enemies.forEach(e=>{
       e.hit=Math.max(0,e.hit-dt);e.attackFlash=Math.max(0,e.attackFlash-dt);
@@ -182,8 +183,8 @@
   }
   function frame(now){const dt=Math.min(.04,(now-state.last)/1000||0);state.last=now;update(dt);render();requestAnimationFrame(frame);}
   requestAnimationFrame(frame);
-  canvas.addEventListener('pointermove',e=>{state.pointer={x:e.clientX,y:e.clientY};});
-  canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')state.pointer={x:e.clientX,y:e.clientY};attack();});
+  canvas.addEventListener('pointermove',e=>{if(e.pointerType!=='touch')setAim(e.clientX,e.clientY);});
+  canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'){setAim(e.clientX,e.clientY);attack();}});
   document.addEventListener('keydown',e=>{
     if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();state.keys[e.code]=true;if(e.repeat)return;
     if(e.code==='KeyU'){if(ui.upgrade.classList.contains('visible'))closeUpgrades();else openUpgrades();}
@@ -195,11 +196,17 @@
   ui.startBtn.addEventListener('click',reset);$('#restart-btn').addEventListener('click',reset);
   ui.resume.addEventListener('click',closeUpgrades);ui.pause.addEventListener('click',()=>ui.upgrade.classList.contains('visible')?closeUpgrades():openUpgrades());
   $('#sound-btn').addEventListener('click',e=>{state.audio=!state.audio;e.currentTarget.textContent=state.audio?'♫':'♩';if(state.audio)beep(540,.08);});
-  $('#mobile-cast').addEventListener('pointerdown',e=>{e.preventDefault();state.pointer={x:W/2,y:H*.48};attack();});
-  document.querySelectorAll('[data-move]').forEach(button=>{
-    const mapping={forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD'},key=mapping[button.dataset.move];
-    button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture(e.pointerId);state.keys[key]=true;});
-    ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>button.addEventListener(ev,()=>state.keys[key]=false));
-  });
+  $('#mobile-cast').addEventListener('pointerdown',e=>{e.preventDefault();attack();});
+  $('#mobile-menu').addEventListener('pointerdown',e=>{e.preventDefault();ui.upgrade.classList.contains('visible')?closeUpgrades():openUpgrades();});
+  const moveStick=$('#move-stick'),stickKnob=$('#stick-knob');let movePointer=null;
+  function updateMoveStick(e){const r=moveStick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),limit=r.width*.34,len=Math.hypot(dx,dy),scale=len>limit?limit/len:1;const x=dx*scale,y=dy*scale;stickKnob.style.transform=`translate(${x}px,${y}px)`;state.movement={x:x/limit,y:y/limit};}
+  moveStick.addEventListener('pointerdown',e=>{e.preventDefault();movePointer=e.pointerId;moveStick.setPointerCapture(e.pointerId);updateMoveStick(e);});
+  moveStick.addEventListener('pointermove',e=>{if(e.pointerId===movePointer)updateMoveStick(e);});
+  function releaseMove(e){if(e.pointerId!==movePointer)return;movePointer=null;state.movement={x:0,y:0};stickKnob.style.transform='translate(0,0)';}
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>moveStick.addEventListener(ev,releaseMove));
+  const lookZone=$('#look-zone');let lookPointer=null,lookX=0,lookY=0;
+  lookZone.addEventListener('pointerdown',e=>{e.preventDefault();lookPointer=e.pointerId;lookX=e.clientX;lookY=e.clientY;lookZone.setPointerCapture(e.pointerId);});
+  lookZone.addEventListener('pointermove',e=>{if(e.pointerId!==lookPointer)return;const dx=e.clientX-lookX,dy=e.clientY-lookY;lookX=e.clientX;lookY=e.clientY;setAim(state.pointer.x+dx*1.25,state.pointer.y+dy*1.25);});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>lookZone.addEventListener(ev,e=>{if(e.pointerId===lookPointer)lookPointer=null;}));
   updateHUD();
 })();
